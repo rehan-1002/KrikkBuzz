@@ -146,14 +146,16 @@ export class DemoSimulator {
 
   async hydrateAndStart(): Promise<void> {
     const matchRes = await pool.query(
-      'SELECT total_overs, current_epoch, last_seq FROM matches WHERE id = $1',
+      `SELECT m.total_overs, m.current_epoch,
+              GREATEST(m.last_seq, COALESCE((SELECT MAX(seq) FROM balls WHERE match_id = $1), 0)) AS effective_seq
+       FROM matches m WHERE m.id = $1`,
       [this.state.matchId],
     );
     if (matchRes.rowCount && matchRes.rowCount > 0) {
       const m = matchRes.rows[0];
       this.state.totalOvers = Number(m.total_overs);
       this.state.epoch = Number(m.current_epoch);
-      this.state.lastSeq = Number(m.last_seq);
+      this.state.lastSeq = Number(m.effective_seq);
     }
 
     // Reconstruct current innings counters from persisted balls in current epoch
@@ -338,12 +340,20 @@ export class DemoSimulator {
         : null;
 
       const commentary = templateCommentary(bowler, batter, outcome.runs, outcome.extraType, outcome.isWicket, dismissal);
-      const seq = this.state.lastSeq + 1;
+      let seq = this.state.lastSeq + 1;
 
       const client = await pool.connect();
       let inserted: BallEvent;
       try {
         await client.query('BEGIN');
+        // Always guard against rolling-deploy dual instances or stale matches.last_seq
+        const maxRes = await client.query<{ max_seq: string }>(
+          'SELECT COALESCE(MAX(seq), 0)::text AS max_seq FROM balls WHERE match_id = $1',
+          [this.state.matchId],
+        );
+        const dbMax = Number(maxRes.rows[0]?.max_seq ?? 0);
+        if (dbMax >= seq) seq = dbMax + 1;
+
         const insertRes = await client.query(
           `INSERT INTO balls (
             match_id, seq, epoch, innings, over_num, ball_in_over, over_label,
