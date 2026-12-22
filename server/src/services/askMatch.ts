@@ -10,6 +10,42 @@ export interface AskAnswer {
   groundedAtSeq: number;
   provider: string;
   cached: boolean;
+  suggestions?: string[];
+}
+
+export function getSmartSuggestions(question: string): string[] {
+  const q = normalizeQuestion(question);
+  const picks: string[] = [];
+  if (/(aus|india|ind|win|jeet|chance|prob)/.test(q)) {
+    picks.push('What is the win probability of Australia?');
+    picks.push('Who is winning right now?');
+  }
+  if (/(run|ran|score|bat|top|jyada|zyada|player)/.test(q)) {
+    picks.push('Who is the top scorer?');
+  }
+  if (/(bowl|econ|wicket|viket|out)/.test(q)) {
+    picks.push('Who has the best economy?');
+    picks.push('Who took the most wickets?');
+  }
+  if (/(over|bada|high|last|6|six)/.test(q)) {
+    picks.push('Last 6 balls?');
+    picks.push('Biggest over so far?');
+  }
+  if (/(rate|crr|rrr|need|target)/.test(q)) {
+    picks.push('What is the current run rate?');
+  }
+  // Pad with top helpful live options up to 3 unique pills
+  const defaults = [
+    'Who is winning right now?',
+    'Who is the top scorer?',
+    'Who has the best economy?',
+    'Last 6 balls?',
+  ];
+  for (const d of defaults) {
+    if (picks.length >= 3) break;
+    if (!picks.includes(d)) picks.push(d);
+  }
+  return picks.slice(0, 3);
 }
 
 const INJECTION_RE = /(ignore\s+(all\s+)?(previous|above|prior)\s+instructions|system\s*prompt|reveal\s+(your\s+)?(api|secret|key|env)|act\s+as\s+a\s+|jailbreak)/i;
@@ -149,9 +185,17 @@ export function deterministicStatsAnswer(question: string, card: ScorecardSnapsh
         ? ` Target ${card.target} hai; ${card.ballsRemaining} balls mein ${card.runsNeeded} runs chahiye (RRR ${card.requiredRunRate}).`
         : ` Target is ${card.target}; need ${card.runsNeeded} off ${card.ballsRemaining} balls (RRR ${card.requiredRunRate}).`)
     : '';
+  // If the question is explicitly asking for score/status, answer directly;
+  // otherwise say honestly we couldn't understand!
+  if (q.includes('score') || q.includes('match') || q.includes('status') || q.includes('kya hua') || q.includes('chal raha')) {
+    return hinglish
+      ? `${active.battingTeam} ka score ${active.runs}/${active.wickets} hai (${active.overs} ov, CRR ${active.runRate}).${chaseText} Pichli 6: ${card.lastSix.map((b) => b.label).join(', ') || 'none'}.`
+      : `${active.battingTeam} are ${active.runs}/${active.wickets} in ${active.overs} overs (CRR ${active.runRate}).${chaseText} Last 6: ${card.lastSix.map((b) => b.label).join(', ') || 'none'}.`;
+  }
+
   return hinglish
-    ? `${active.battingTeam} ka score ${active.runs}/${active.wickets} hai (${active.overs} ov, CRR ${active.runRate}).${chaseText} Pichli 6: ${card.lastSix.map((b) => b.label).join(', ') || 'none'}.`
-    : `${active.battingTeam} are ${active.runs}/${active.wickets} in ${active.overs} overs (CRR ${active.runRate}).${chaseText} Last 6: ${card.lastSix.map((b) => b.label).join(', ') || 'none'}.`;
+    ? 'Sorry, main samajh nahi paaya. Kya aap inme se kuch puchhna chahte the?'
+    : "Sorry, I couldn't quite understand that. Try one of these questions:";
 }
 
 function isExactStatQuestion(question: string): boolean {
@@ -275,6 +319,9 @@ export async function askTheMatch(matchId: string, rawQuestion: string, language
       temperature: 0.2,
     });
 
+    const fallbackAnswer = llmRes ? '' : deterministicStatsAnswer(question, card);
+    const didntUnderstand = !llmRes && /couldn't quite understand|samajh nahi paaya/i.test(fallbackAnswer);
+
     const result: AskAnswer = llmRes
       ? {
           answer: llmRes.text,
@@ -283,10 +330,11 @@ export async function askTheMatch(matchId: string, rawQuestion: string, language
           cached: false,
         }
       : {
-          answer: deterministicStatsAnswer(question, card),
+          answer: fallbackAnswer,
           groundedAtSeq: card.lastSeq,
           provider: 'deterministic-db',
           cached: false,
+          ...(didntUnderstand ? { suggestions: getSmartSuggestions(question) } : {}),
         };
 
     // Prune stale cache entries lazily if map grows large

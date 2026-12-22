@@ -8,6 +8,7 @@ interface QAItem {
   groundedAtSeq: number;
   provider: string;
   cached?: boolean;
+  suggestions?: string[];
 }
 
 interface Props {
@@ -129,6 +130,7 @@ export function AskAiView({ apiBase, token, lastSeq, onToast }: Props) {
           groundedAtSeq: data.groundedAtSeq ?? lastSeq,
           provider: data.provider ?? 'live-stats',
           cached: Boolean(data.cached),
+          suggestions: Array.isArray(data.suggestions) ? data.suggestions : undefined,
         },
         ...prev,
       ]);
@@ -240,6 +242,21 @@ export function AskAiView({ apiBase, token, lastSeq, onToast }: Props) {
                   </button>
                 </div>
                 <p className="mt-1.5 text-xs leading-relaxed text-ink-primary">{item.answer}</p>
+                {item.suggestions && item.suggestions.length > 0 && (
+                  <div className="mt-2.5 flex flex-wrap gap-1.5">
+                    {item.suggestions.map((sg) => (
+                      <button
+                        key={sg}
+                        type="button"
+                        disabled={loading}
+                        onClick={() => void ask(sg, false)}
+                        className="rounded-full border border-brand-cobalt/35 bg-brand-ice/25 px-2.5 py-1 text-[11px] font-semibold text-brand-indigo transition hover:border-brand-cobalt hover:bg-brand-ice/50 disabled:opacity-50"
+                      >
+                        {sg}
+                      </button>
+                    ))}
+                  </div>
+                )}
               </div>
             </div>
           ))
