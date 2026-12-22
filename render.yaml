@@ -2,7 +2,7 @@ services:
   - type: web
     name: krikbuzz-api
     runtime: node
-    plan: starter
+    plan: free
     rootDir: server
     buildCommand: npm install && npm run build
     startCommand: npm start
