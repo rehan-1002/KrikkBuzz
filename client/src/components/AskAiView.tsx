@@ -26,29 +26,26 @@ const QUICK_PROMPTS = [
   'Win probability?',
 ];
 
-const LANGUAGES = [
-  { code: 'en-IN', label: 'EN', speech: 'en-IN' },
-  { code: 'hi-IN', label: 'हिन्दी', speech: 'hi-IN' },
-  { code: 'hinglish', label: 'Hinglish', speech: 'en-IN' },
-  { code: 'ta-IN', label: 'தமிழ்', speech: 'ta-IN' },
-  { code: 'bn-IN', label: 'বাংলা', speech: 'bn-IN' },
-  { code: 'mr-IN', label: 'मराठी', speech: 'mr-IN' },
-] as const;
+function detectSpeechLang(text: string): string {
+  if (/[\u0900-\u097F]/.test(text)) return 'hi-IN'; // Devanagari (Hindi / Marathi)
+  if (/[\u0980-\u09FF]/.test(text)) return 'bn-IN'; // Bengali
+  if (/[\u0B80-\u0BFF]/.test(text)) return 'ta-IN'; // Tamil
+  if (/[\u0C00-\u0C7F]/.test(text)) return 'te-IN'; // Telugu
+  if (/[\u0C80-\u0CFF]/.test(text)) return 'kn-IN'; // Kannada
+  return 'en-IN';
+}
 
 export function AskAiView({ apiBase, token, lastSeq, onToast }: Props) {
   const [question, setQuestion] = useState('');
   const [loading, setLoading] = useState(false);
   const [listening, setListening] = useState(false);
-  const [lang, setLang] = useState<string>('en-IN');
   const [history, setHistory] = useState<QAItem[]>([]);
 
-  const activeLang = LANGUAGES.find((l) => l.code === lang) ?? LANGUAGES[0];
-
-  const speak = (text: string, speechLang = activeLang.speech) => {
+  const speak = (text: string) => {
     if (!('speechSynthesis' in window)) return;
     window.speechSynthesis.cancel();
     const utter = new SpeechSynthesisUtterance(text);
-    utter.lang = speechLang;
+    utter.lang = detectSpeechLang(text);
     utter.rate = 1.05;
     window.speechSynthesis.speak(utter);
   };
@@ -81,7 +78,7 @@ export function AskAiView({ apiBase, token, lastSeq, onToast }: Props) {
     }
     try {
       const rec = new SR();
-      rec.lang = activeLang.speech;
+      rec.lang = navigator.language || 'en-IN';
       rec.interimResults = false;
       rec.maxAlternatives = 1;
       setListening(true);
@@ -116,7 +113,7 @@ export function AskAiView({ apiBase, token, lastSeq, onToast }: Props) {
       const res = await fetch(`${apiBase}/api/matches/demo/ask`, {
         method: 'POST',
         headers,
-        body: JSON.stringify({ question: q, language: lang }),
+        body: JSON.stringify({ question: q, language: 'auto' }),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -135,9 +132,9 @@ export function AskAiView({ apiBase, token, lastSeq, onToast }: Props) {
         },
         ...prev,
       ]);
-      // Automatically speak back immediately when asked via mic!
+      // Automatically speak back immediately in the detected language when asked via mic!
       if (autoSpeak && answerText) {
-        speak(answerText, activeLang.speech);
+        speak(answerText);
       }
     } catch {
       onToast('Offline — reconnect to ask live AI questions');
@@ -153,27 +150,13 @@ export function AskAiView({ apiBase, token, lastSeq, onToast }: Props) {
 
   return (
     <div className="space-y-3">
-      {/* Header Card + Multi-Language Selector */}
+      {/* Header Card */}
       <div className="rounded-2xl bg-brand-indigo p-4 text-white shadow-md shadow-brand-indigo/10">
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-1.5 font-mono text-[10px] font-bold tracking-wide text-brand-cyan">
-            <Sparkles className="h-3.5 w-3.5" /> ASK THE MATCH
-          </div>
-          <select
-            value={lang}
-            onChange={(e) => setLang(e.target.value)}
-            aria-label="Language"
-            className="rounded-lg border border-white/20 bg-white/10 px-2 py-1 text-[10px] font-bold text-white outline-none"
-          >
-            {LANGUAGES.map((l) => (
-              <option key={l.code} value={l.code} className="bg-brand-indigo text-white">
-                {l.label}
-              </option>
-            ))}
-          </select>
+        <div className="flex items-center gap-1.5 font-mono text-[10px] font-bold tracking-wide text-brand-cyan">
+          <Sparkles className="h-3.5 w-3.5" /> ASK THE MATCH
         </div>
         <p className="mt-1 text-xs text-white/90">
-          Instant answers from live match stats — ask by typing or tapping the mic for auto voice reply.
+          Ask in any language by typing or tapping the mic — auto-replies in your language.
         </p>
       </div>
 
