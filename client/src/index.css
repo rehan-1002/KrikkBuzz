@@ -1,0 +1,23 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --kb-indigo: #050c9c;
+  --kb-cobalt: #3572ef;
+  --kb-cyan: #3abef9;
+  --kb-ice: #a7e6ff;
+  --kb-canvas: #f0f7fc;
+  --kb-card: #fafdff;
+  --kb-border: #d5ecfb;
+}
+
+body {
+  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+  background-color: var(--kb-canvas);
+  color: #0d1330;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
