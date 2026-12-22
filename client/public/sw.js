@@ -1,6 +1,6 @@
-// Krikbuzz Service Worker: Offline App Shell Cache + Wicket Web Push
-const CACHE_NAME = 'krikbuzz-shell-v1';
-const SHELL_ASSETS = ['/', '/index.html', '/logo.jpg', '/manifest.webmanifest'];
+// Krikbuzz Service Worker v2: Safe Network-First HTML + Offline Shell Cache + Live Push
+const CACHE_NAME = 'krikbuzz-shell-v2';
+const SHELL_ASSETS = ['/logo.jpg', '/manifest.webmanifest'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -24,7 +24,7 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(req.url);
   if (url.pathname.startsWith('/ws')) return;
 
-  // Network-first for API requests; fallback to cache if offline
+  // Network-first for API requests; fallback to cached match snapshot when offline
   if (url.pathname.startsWith('/api/')) {
     event.respondWith(
       fetch(req)
@@ -35,24 +35,50 @@ self.addEventListener('fetch', (event) => {
           }
           return res;
         })
-        .catch(() => caches.match(req).then((hit) => hit || new Response(JSON.stringify({ error: 'Offline' }), { status: 503, headers: { 'Content-Type': 'application/json' } }))),
+        .catch(() =>
+          caches.match(req).then(
+            (hit) =>
+              hit ||
+              new Response(JSON.stringify({ error: 'Offline' }), {
+                status: 503,
+                headers: { 'Content-Type': 'application/json' },
+              }),
+          ),
+        ),
     );
     return;
   }
 
-  // Cache-first for static app shell & assets (works offline in Airplane Mode!)
-  event.respondWith(
-    caches.match(req).then((cached) => {
-      if (cached) return cached;
-      return fetch(req)
+  // CRITICAL: Navigation / HTML MUST be Network-First so new Vercel deploys
+  // never load a stale index.html referencing deleted hashed JS/CSS bundles!
+  if (req.mode === 'navigate' || url.pathname === '/' || url.pathname.endsWith('.html')) {
+    event.respondWith(
+      fetch(req)
         .then((res) => {
-          if (res.ok && url.origin === self.location.origin) {
+          if (res.ok) {
             const copy = res.clone();
-            caches.open(CACHE_NAME).then((c) => c.put(req, copy)).catch(() => undefined);
+            caches.open(CACHE_NAME).then((c) => c.put('/index.html', copy)).catch(() => undefined);
           }
           return res;
         })
-        .catch(() => caches.match('/index.html'));
+        .catch(() => caches.match('/index.html')),
+    );
+    return;
+  }
+
+  // Static assets (JS/CSS/images): never cache an HTML fallback under an asset URL
+  event.respondWith(
+    caches.match(req).then((cached) => {
+      if (cached) return cached;
+      return fetch(req).then((res) => {
+        const ct = res.headers.get('content-type') || '';
+        const isAsset = /\.(js|css|mjs)$/i.test(url.pathname);
+        if (res.ok && url.origin === self.location.origin && !(isAsset && ct.includes('text/html'))) {
+          const copy = res.clone();
+          caches.open(CACHE_NAME).then((c) => c.put(req, copy)).catch(() => undefined);
+        }
+        return res;
+      });
     }),
   );
 });
