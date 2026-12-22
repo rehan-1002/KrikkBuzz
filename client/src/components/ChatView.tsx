@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { Send, ShieldAlert, Sparkles, Star } from 'lucide-react';
+import { Send, ShieldAlert, Star } from 'lucide-react';
 import type { AuthUser, ChatMessage, GiftEvent } from '../types';
 
 interface Props {
@@ -157,15 +157,12 @@ export function ChatView({ apiBase, token, user, incomingMessages, pinnedGift, o
           {starBalance !== null && (
             <button
               onClick={() => void topUpDemoStars()}
-              title="Add +100 free Demo Stars"
-              className="flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 font-mono text-[9px] font-bold text-amber-700 hover:bg-amber-200"
+              title="Add +100 Demo Stars"
+              className="flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-0.5 font-mono text-[10px] font-bold text-amber-700 hover:bg-amber-200"
             >
               <Star className="h-2.5 w-2.5 fill-amber-500 text-amber-500" /> {starBalance} · +100
             </button>
           )}
-          <span className="flex items-center gap-1 rounded-full bg-brand-ice/40 px-2 py-0.5 font-mono text-[9px] font-bold text-brand-indigo">
-            <Sparkles className="h-2.5 w-2.5" /> AI Mod
-          </span>
         </div>
       </div>
 

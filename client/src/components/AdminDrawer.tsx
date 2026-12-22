@@ -52,7 +52,7 @@ export function AdminDrawer({ open, apiBase, token, onClose, onToast }: Props) {
         </div>
 
         <p className="mt-1 text-xs text-ink-muted">
-          Protected server-side by <span className="font-mono font-bold">requireRole('admin')</span>. Trigger events live:
+          Trigger live match events or control simulator speed:
         </p>
 
         <div className="mt-4 grid grid-cols-3 gap-2">

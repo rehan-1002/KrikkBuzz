@@ -156,7 +156,7 @@ export function PredictionsView({
 
         {alreadyPicked && (
           <p className="mt-2.5 flex items-center gap-1.5 text-[11px] font-semibold text-brand-cobalt">
-            <Lock className="h-3 w-3" /> One pick per over enforced by database UNIQUE constraint.
+            <Lock className="h-3 w-3" /> Pick locked for Over {nextOpenOver}.
           </p>
         )}
       </div>
@@ -216,10 +216,10 @@ export function PredictionsView({
           <span className="flex items-center gap-1.5 font-mono text-[10px] font-bold text-ink-muted">
             <Trophy className="h-3.5 w-3.5 text-amber-500" />
             {tab === 'predictions'
-              ? 'SKILL-BASED PREDICTION RANKING'
+              ? 'PREDICTION LEADERBOARD'
               : tab === 'gifts'
-                ? 'TOP FANS BY STARS GIFTED'
-                : 'MOST ACTIVE QUALITY CHAT'}
+                ? 'TOP FANS'
+                : 'MOST ACTIVE FANS'}
           </span>
         </div>
 
@@ -228,8 +228,8 @@ export function PredictionsView({
             {tab === 'predictions'
               ? 'No completed predictions yet — lock a pick above!'
               : tab === 'gifts'
-                ? 'No gifts sent yet — Stars Wallet arrives in Day 4!'
-                : 'Send quality chat messages to climb this board!'}
+                ? 'No gifts sent yet.'
+                : 'Start chatting to climb the board!'}
           </p>
         ) : (
           <div className="space-y-1.5">

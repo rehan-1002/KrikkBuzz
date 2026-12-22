@@ -124,7 +124,7 @@ export function AuthModal({ open, apiBase, onClose, onAuth }: Props) {
         </form>
 
         <p className="mt-3 text-center text-[11px] text-ink-muted">
-          HS256 JWT Bearer auth · New accounts start as <span className="font-mono font-bold">user</span>
+          Sign in to predict overs, chat live, and send gifts.
         </p>
       </div>
     </div>
