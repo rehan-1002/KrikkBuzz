@@ -24,60 +24,103 @@ function normalizeQuestion(q: string): string {
 
 export function deterministicStatsAnswer(question: string, card: ScorecardSnapshot): string {
   const q = normalizeQuestion(question);
+  const hinglish = HINGLISH_RE.test(question);
   const active = card.currentInnings === 2 && card.innings2 ? card.innings2 : card.innings1;
 
-  if (q.includes('economy') || q.includes('best bowler')) {
+  if (q.includes('economy') || q.includes('best bowler') || q.includes('accha bowl') || q.includes('achha bowl')) {
     const eligible = active.bowlers.filter((b) => b.legalBalls > 0);
-    if (eligible.length === 0) return `No legal deliveries bowled in innings ${active.innings} yet.`;
+    if (eligible.length === 0) return hinglish ? `Abhi tak innings ${active.innings} mein koi legal ball nahi hui.` : `No legal deliveries bowled in innings ${active.innings} yet.`;
     const best = [...eligible].sort((a, b) => a.economy - b.economy || b.wickets - a.wickets)[0];
-    return `${best.name} has the best economy in innings ${active.innings} at ${best.economy} (${best.overs} overs, ${best.runs} runs, ${best.wickets} wicket${best.wickets === 1 ? '' : 's'}).`;
+    return hinglish
+      ? `${best.name} ki sabse best economy hai: ${best.economy} (${best.overs} ov, ${best.runs} runs, ${best.wickets} wicket).`
+      : `${best.name} has the best economy in innings ${active.innings} at ${best.economy} (${best.overs} overs, ${best.runs} runs, ${best.wickets} wicket${best.wickets === 1 ? '' : 's'}).`;
   }
 
-  if (q.includes('wicket') && (q.includes('most') || q.includes('top') || q.includes('leading'))) {
+  if (
+    (q.includes('wicket') || q.includes('viket')) &&
+    (q.includes('most') || q.includes('top') || q.includes('leading') || q.includes('jyada') || q.includes('zyada') || q.includes('sabse'))
+  ) {
     const sorted = [...active.bowlers].sort((a, b) => b.wickets - a.wickets || a.economy - b.economy);
     const top = sorted[0];
-    if (!top) return `No wickets taken in innings ${active.innings} yet.`;
-    return `${top.name} leads the wickets in innings ${active.innings} with ${top.wickets} wicket${top.wickets === 1 ? '' : 's'} for ${top.runs} runs (${top.overs} overs).`;
+    if (!top) return hinglish ? `Abhi koi wicket nahi gira hai.` : `No wickets taken in innings ${active.innings} yet.`;
+    return hinglish
+      ? `${top.name} ne sabse zyada ${top.wickets} wicket liye hain (${top.runs} runs, ${top.overs} overs).`
+      : `${top.name} leads the wickets in innings ${active.innings} with ${top.wickets} wicket${top.wickets === 1 ? '' : 's'} for ${top.runs} runs (${top.overs} overs).`;
   }
 
-  if (q.includes('top scorer') || q.includes('most runs') || q.includes('highest score')) {
+  if (
+    q.includes('top scorer') ||
+    q.includes('most runs') ||
+    q.includes('highest score') ||
+    q.includes('jyada ran') ||
+    q.includes('zyada ran') ||
+    q.includes('jyada run') ||
+    q.includes('zyada run') ||
+    ((q.includes('sabse') || q.includes('kaun')) && (q.includes('ran') || q.includes('run') || q.includes('score') || q.includes('player')))
+  ) {
     const sorted = [...active.batters].sort((a, b) => b.runs - a.runs || b.strikeRate - a.strikeRate);
     const top = sorted[0];
-    if (!top) return `No batting stats recorded in innings ${active.innings} yet.`;
-    return `${top.name} is the top scorer with ${top.runs} off ${top.balls} balls (${top.fours} fours, ${top.sixes} sixes, SR ${top.strikeRate}).`;
+    if (!top) return hinglish ? `Abhi batting stats nahi hain.` : `No batting stats recorded in innings ${active.innings} yet.`;
+    return hinglish
+      ? `${top.name} ne sabse zyada ${top.runs} runs banaye hain (${top.balls} balls, ${top.fours} fours, ${top.sixes} sixes, SR ${top.strikeRate}).`
+      : `${top.name} is the top scorer with ${top.runs} off ${top.balls} balls (${top.fours} fours, ${top.sixes} sixes, SR ${top.strikeRate}).`;
   }
 
-  if (q.includes('last 6') || q.includes('last six') || q.includes('recent')) {
-    if (card.lastSix.length === 0) return 'No balls have been bowled yet in this match.';
-    return `Last ${card.lastSix.length} balls: ${card.lastSix.map((b) => b.label).join(', ')}.`;
+  if (q.includes('last 6') || q.includes('last six') || q.includes('pichli 6') || q.includes('recent')) {
+    if (card.lastSix.length === 0) return hinglish ? 'Abhi koi ball nahi hui hai.' : 'No balls have been bowled yet in this match.';
+    return hinglish
+      ? `Pichli ${card.lastSix.length} balls: ${card.lastSix.map((b) => b.label).join(', ')}.`
+      : `Last ${card.lastSix.length} balls: ${card.lastSix.map((b) => b.label).join(', ')}.`;
   }
 
-  if (q.includes('highest over') || q.includes('biggest over') || q.includes('most expensive over')) {
-    if (active.overSummaries.length === 0) return 'No over summaries available yet.';
+  if (q.includes('highest over') || q.includes('biggest over') || q.includes('most expensive over') || q.includes('bada over')) {
+    if (active.overSummaries.length === 0) return hinglish ? 'Abhi over summary nahi hai.' : 'No over summaries available yet.';
     const top = [...active.overSummaries].sort((a, b) => b.runs - a.runs)[0];
-    return `Over ${top.over} is the highest-scoring over in innings ${active.innings} with ${top.runs} runs (${top.wickets} wicket${top.wickets === 1 ? '' : 's'}).`;
+    return hinglish
+      ? `Over ${top.over} sabse bada over raha hai: ${top.runs} runs (${top.wickets} wicket).`
+      : `Over ${top.over} is the highest-scoring over in innings ${active.innings} with ${top.runs} runs (${top.wickets} wicket${top.wickets === 1 ? '' : 's'}).`;
   }
 
   if (q.includes('run rate') || q.includes('crr') || q.includes('rrr') || q.includes('required')) {
     if (card.requiredRunRate !== null && card.runsNeeded !== null) {
-      return `Current run rate is ${active.runRate}. ${active.battingTeam} need ${card.runsNeeded} off ${card.ballsRemaining} balls (RRR ${card.requiredRunRate}).`;
+      return hinglish
+        ? `Abhi CRR ${active.runRate} hai. ${active.battingTeam} ko ${card.ballsRemaining} balls mein ${card.runsNeeded} runs chahiye (RRR ${card.requiredRunRate}).`
+        : `Current run rate is ${active.runRate}. ${active.battingTeam} need ${card.runsNeeded} off ${card.ballsRemaining} balls (RRR ${card.requiredRunRate}).`;
     }
-    return `Current run rate for ${active.battingTeam} is ${active.runRate} (${active.runs}/${active.wickets} in ${active.overs} overs).`;
+    return hinglish
+      ? `${active.battingTeam} ka run rate abhi ${active.runRate} hai (${active.runs}/${active.wickets}, ${active.overs} overs).`
+      : `Current run rate for ${active.battingTeam} is ${active.runRate} (${active.runs}/${active.wickets} in ${active.overs} overs).`;
   }
 
   if (q.includes('fall of wicket') || q.includes('fow')) {
-    if (active.fallOfWickets.length === 0) return `No wickets have fallen in innings ${active.innings} yet.`;
+    if (active.fallOfWickets.length === 0) return hinglish ? `Abhi tak koi wicket nahi gira.` : `No wickets have fallen in innings ${active.innings} yet.`;
     return `Fall of wickets: ${active.fallOfWickets.map((f) => `${f.score}-${f.wicketNumber} (${f.batter}, ${f.overLabel})`).join(', ')}.`;
   }
 
-  if (q.includes('win prob') || q.includes('who is winning') || q.includes('who will win')) {
-    return `Current win probability model: ${card.teamA} ${card.winProbability.teamA}% vs ${card.teamB} ${card.winProbability.teamB}% (${active.battingTeam} ${active.runs}/${active.wickets} in ${active.overs}).`;
+  if (
+    q.includes('win prob') ||
+    q.includes('who is winning') ||
+    q.includes('who will win') ||
+    q.includes('jeet') ||
+    q.includes('jeeti') ||
+    q.includes('jeetega') ||
+    q.includes('jitega')
+  ) {
+    const leader = card.winProbability.teamA >= card.winProbability.teamB ? card.teamA : card.teamB;
+    const leaderPct = Math.max(card.winProbability.teamA, card.winProbability.teamB);
+    return hinglish
+      ? `Abhi ${leader} aage chal rahi hai (${leaderPct}% chance) — ${card.teamA} ${card.winProbability.teamA}% vs ${card.teamB} ${card.winProbability.teamB}%. Score: ${active.battingTeam} ${active.runs}/${active.wickets} (${active.overs} ov).`
+      : `Current win probability model: ${card.teamA} ${card.winProbability.teamA}% vs ${card.teamB} ${card.winProbability.teamB}% (${active.battingTeam} ${active.runs}/${active.wickets} in ${active.overs}).`;
   }
 
   const chaseText = card.runsNeeded !== null
-    ? ` Target is ${card.target}; need ${card.runsNeeded} off ${card.ballsRemaining} balls (RRR ${card.requiredRunRate}).`
+    ? (hinglish
+        ? ` Target ${card.target} hai; ${card.ballsRemaining} balls mein ${card.runsNeeded} runs chahiye (RRR ${card.requiredRunRate}).`
+        : ` Target is ${card.target}; need ${card.runsNeeded} off ${card.ballsRemaining} balls (RRR ${card.requiredRunRate}).`)
     : '';
-  return `${active.battingTeam} are ${active.runs}/${active.wickets} in ${active.overs} overs (CRR ${active.runRate}).${chaseText} Last 6: ${card.lastSix.map((b) => b.label).join(', ') || 'none'}.`;
+  return hinglish
+    ? `${active.battingTeam} ka score ${active.runs}/${active.wickets} hai (${active.overs} ov, CRR ${active.runRate}).${chaseText} Pichli 6: ${card.lastSix.map((b) => b.label).join(', ') || 'none'}.`
+    : `${active.battingTeam} are ${active.runs}/${active.wickets} in ${active.overs} overs (CRR ${active.runRate}).${chaseText} Last 6: ${card.lastSix.map((b) => b.label).join(', ') || 'none'}.`;
 }
 
 function isExactStatQuestion(question: string): boolean {
@@ -99,7 +142,7 @@ function isExactStatQuestion(question: string): boolean {
   );
 }
 
-const HINGLISH_RE = /\b(kya|kaun|kaunsi|kaunsa|kitna|kitne|batao|bata|hai|hain|kaisa|kaisi|abhi|chal|raha|rahi|jeetega|jeeti|haara|khel|rahe|wala|sabse|accha|zyada|kam|kisne|kiska|kiski)\b/i;
+const HINGLISH_RE = /\b(kya|kaun|kaunsi|kaunsa|kitna|kitne|batao|bata|hai|hain|kaisa|kaisi|abhi|chal|raha|rahi|jeet|jeetega|jitega|jeeti|haara|khel|rahe|wala|sabse|accha|achha|zyada|jyada|kam|kisne|kiska|kiski|ran|viket)\b/i;
 const NON_LATIN_RE = /[\u0900-\u0DFF]/; // Devanagari, Bengali, Gurmukhi, Gujarati, Oriya, Tamil, Telugu, Kannada, Malayalam
 
 function looksNonEnglish(text: string): boolean {

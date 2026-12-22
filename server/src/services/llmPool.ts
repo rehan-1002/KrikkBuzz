@@ -38,13 +38,13 @@ export interface LlmResult {
 const DEFAULT_TIMEOUTS: Record<LlmTask, number> = {
   commentary: 3000,
   moderation: 2800,
-  ask: 3500,
+  ask: 5500,
 };
 
 const DEFAULT_BUDGETS: Record<LlmTask, number> = {
   commentary: 5000,
   moderation: 4500,
-  ask: 6500,
+  ask: 9500,
 };
 
 function parseList(raw: string): string[] {
