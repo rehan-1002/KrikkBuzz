@@ -26,11 +26,32 @@ const QUICK_PROMPTS = [
   'Win probability?',
 ];
 
+const LANGUAGES = [
+  { code: 'en-IN', label: 'EN', speech: 'en-IN' },
+  { code: 'hi-IN', label: 'हिन्दी', speech: 'hi-IN' },
+  { code: 'hinglish', label: 'Hinglish', speech: 'en-IN' },
+  { code: 'ta-IN', label: 'தமிழ்', speech: 'ta-IN' },
+  { code: 'bn-IN', label: 'বাংলা', speech: 'bn-IN' },
+  { code: 'mr-IN', label: 'मराठी', speech: 'mr-IN' },
+] as const;
+
 export function AskAiView({ apiBase, token, lastSeq, onToast }: Props) {
   const [question, setQuestion] = useState('');
   const [loading, setLoading] = useState(false);
   const [listening, setListening] = useState(false);
+  const [lang, setLang] = useState<string>('en-IN');
   const [history, setHistory] = useState<QAItem[]>([]);
+
+  const activeLang = LANGUAGES.find((l) => l.code === lang) ?? LANGUAGES[0];
+
+  const speak = (text: string, speechLang = activeLang.speech) => {
+    if (!('speechSynthesis' in window)) return;
+    window.speechSynthesis.cancel();
+    const utter = new SpeechSynthesisUtterance(text);
+    utter.lang = speechLang;
+    utter.rate = 1.05;
+    window.speechSynthesis.speak(utter);
+  };
 
   const startVoice = () => {
     const win = window as unknown as {
@@ -60,7 +81,7 @@ export function AskAiView({ apiBase, token, lastSeq, onToast }: Props) {
     }
     try {
       const rec = new SR();
-      rec.lang = 'en-IN';
+      rec.lang = activeLang.speech;
       rec.interimResults = false;
       rec.maxAlternatives = 1;
       setListening(true);
@@ -68,7 +89,7 @@ export function AskAiView({ apiBase, token, lastSeq, onToast }: Props) {
         const transcript = ev.results?.[0]?.[0]?.transcript?.trim();
         if (transcript) {
           setQuestion(transcript);
-          void ask(transcript);
+          void ask(transcript, true);
         }
       };
       rec.onerror = () => {
@@ -83,7 +104,7 @@ export function AskAiView({ apiBase, token, lastSeq, onToast }: Props) {
     }
   };
 
-  const ask = async (rawQ: string) => {
+  const ask = async (rawQ: string, autoSpeak = false) => {
     const q = rawQ.trim();
     if (!q || loading) return;
     setLoading(true);
@@ -95,24 +116,29 @@ export function AskAiView({ apiBase, token, lastSeq, onToast }: Props) {
       const res = await fetch(`${apiBase}/api/matches/demo/ask`, {
         method: 'POST',
         headers,
-        body: JSON.stringify({ question: q }),
+        body: JSON.stringify({ question: q, language: lang }),
       });
       const data = await res.json();
       if (!res.ok) {
         onToast(data.error || `Ask AI failed (${res.status})`);
         return;
       }
+      const answerText = String(data.answer ?? '');
       setHistory((prev) => [
         {
           id: `${Date.now()}`,
           question: q,
-          answer: data.answer,
+          answer: answerText,
           groundedAtSeq: data.groundedAtSeq ?? lastSeq,
-          provider: data.provider ?? 'grounded-db',
+          provider: data.provider ?? 'live-stats',
           cached: Boolean(data.cached),
         },
         ...prev,
       ]);
+      // Automatically speak back immediately when asked via mic!
+      if (autoSpeak && answerText) {
+        speak(answerText, activeLang.speech);
+      }
     } catch {
       onToast('Offline — reconnect to ask live AI questions');
     } finally {
@@ -122,27 +148,32 @@ export function AskAiView({ apiBase, token, lastSeq, onToast }: Props) {
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
-    void ask(question);
-  };
-
-  const speak = (text: string) => {
-    if (!('speechSynthesis' in window)) {
-      onToast('Text-to-speech not supported in this browser');
-      return;
-    }
-    window.speechSynthesis.cancel();
-    window.speechSynthesis.speak(new SpeechSynthesisUtterance(text));
+    void ask(question, false);
   };
 
   return (
     <div className="space-y-3">
-      {/* Header Card */}
+      {/* Header Card + Multi-Language Selector */}
       <div className="rounded-2xl bg-brand-indigo p-4 text-white shadow-md shadow-brand-indigo/10">
-        <div className="flex items-center gap-1.5 font-mono text-[10px] font-bold tracking-wide text-brand-cyan">
-          <Sparkles className="h-3.5 w-3.5" /> ASK THE MATCH
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-1.5 font-mono text-[10px] font-bold tracking-wide text-brand-cyan">
+            <Sparkles className="h-3.5 w-3.5" /> ASK THE MATCH
+          </div>
+          <select
+            value={lang}
+            onChange={(e) => setLang(e.target.value)}
+            aria-label="Language"
+            className="rounded-lg border border-white/20 bg-white/10 px-2 py-1 text-[10px] font-bold text-white outline-none"
+          >
+            {LANGUAGES.map((l) => (
+              <option key={l.code} value={l.code} className="bg-brand-indigo text-white">
+                {l.label}
+              </option>
+            ))}
+          </select>
         </div>
         <p className="mt-1 text-xs text-white/90">
-          Instant answers from live match stats — ask by typing or tapping the mic.
+          Instant answers from live match stats — ask by typing or tapping the mic for auto voice reply.
         </p>
       </div>
 

@@ -7,6 +7,7 @@ import { askTheMatch } from '../services/askMatch.js';
 const MatchIdSchema = z.string().regex(/^[a-zA-Z0-9_-]{1,64}$/);
 const AskBodySchema = z.object({
   question: z.string().trim().min(2).max(300),
+  language: z.string().trim().max(24).optional(),
 });
 
 export const askRouter = Router();
@@ -25,7 +26,7 @@ askRouter.post('/:id/ask', optionalAuth, askLimiter, async (req, res, next) => {
       return;
     }
 
-    const result = await askTheMatch(idParse.data, bodyParse.data.question);
+    const result = await askTheMatch(idParse.data, bodyParse.data.question, bodyParse.data.language);
     res.json(result);
   } catch (err) {
     if (err instanceof Error && err.message === 'MATCH_NOT_FOUND') {
