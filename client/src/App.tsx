@@ -255,12 +255,12 @@ export default function App() {
   const currentBowler = activeInnings?.bowlers.find((bw) => bw.isCurrent);
 
   const scoreHero = (
-    <section className="relative overflow-hidden rounded-3xl bg-brand-indigo p-5 text-white shadow-lg shadow-brand-indigo/15">
+    <section className="relative overflow-hidden rounded-3xl bg-brand-indigo p-4 text-white shadow-lg shadow-brand-indigo/15 sm:p-5">
       <TeamFlagBackdrop teamA={scorecard?.teamA ?? 'IND'} teamB={scorecard?.teamB ?? 'AUS'} />
       <div className="relative z-10">
         {/* Bold Match Name Header */}
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/15 pb-3">
-          <div className="flex items-center gap-2.5">
+        <div className="flex flex-col gap-2 border-b border-white/15 pb-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-center justify-between gap-2 sm:justify-start sm:gap-2.5">
             <span className="flex items-center gap-1.5 text-sm font-extrabold tracking-tight text-white">
               <MiniFlag code={scorecard?.teamA ?? 'IND'} />
               <span>{TEAM_FULL_NAMES[scorecard?.teamA ?? 'IND'] ?? scorecard?.teamA ?? 'India'}</span>
@@ -273,9 +273,9 @@ export default function App() {
               <MiniFlag code={scorecard?.teamB ?? 'AUS'} />
             </span>
           </div>
-          <div className="flex items-center gap-2 font-mono text-[10px] text-brand-ice">
-            <span className="hidden rounded-full bg-white/10 px-2 py-0.5 font-bold sm:inline">
-              T20 LIVE DEMO
+          <div className="flex items-center justify-between gap-2 font-mono text-[10px] text-brand-ice sm:justify-end">
+            <span className="rounded-full bg-white/10 px-2 py-0.5 font-bold">
+              T20 LIVE
             </span>
             {scorecard?.target !== null && scorecard?.target !== undefined && (
               <span className="rounded-full bg-brand-cyan/20 px-2 py-0.5 font-bold text-brand-cyan">
@@ -287,11 +287,11 @@ export default function App() {
         </div>
 
         <div className="mt-3.5 flex flex-wrap items-baseline justify-between gap-3">
-          <div className="flex flex-wrap items-baseline gap-3">
+          <div className="flex flex-wrap items-baseline gap-2.5 sm:gap-3">
             {activeInnings?.battingTeam && (
               <span className="font-mono text-sm font-bold text-brand-ice">{activeInnings.battingTeam}</span>
             )}
-            <div className="font-mono text-4xl font-bold tabular-nums">
+            <div className="font-mono text-3xl font-bold tabular-nums sm:text-4xl">
               {activeInnings ? `${activeInnings.runs}/${activeInnings.wickets}` : '--/--'}
             </div>
             <div className="space-y-0.5">

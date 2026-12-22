@@ -12,76 +12,81 @@ export const TEAM_FULL_NAMES: Record<string, string> = {
 export function TeamFlagBackdrop({ teamA, teamB }: { teamA: string; teamB: string }) {
   return (
     <div className="pointer-events-none absolute inset-0 overflow-hidden rounded-3xl" aria-hidden="true">
-      {/* Left half: Team A (India tricolor SVG) */}
-      <svg
-        viewBox="0 0 300 200"
-        preserveAspectRatio="xMidYMid slice"
-        className="absolute inset-y-0 left-0 h-full w-[58%] opacity-[0.28]"
-        style={{ clipPath: 'polygon(0 0, 100% 0, 82% 100%, 0% 100%)' }}
+      {/* Left half: Team A (India tricolor — balanced horizontal bands + unstretched Chakra) */}
+      <div
+        className="absolute inset-y-0 left-0 w-[56%] overflow-hidden opacity-[0.28]"
+        style={{ clipPath: 'polygon(0 0, 100% 0, 84% 100%, 0 100%)' }}
       >
         {teamA === 'IND' ? (
-          <>
-            <rect width="300" height="67" y="0" fill="#FF9933" />
-            <rect width="300" height="66" y="67" fill="#FFFFFF" />
-            <rect width="300" height="67" y="133" fill="#138808" />
-            <circle cx="135" cy="100" r="24" fill="none" stroke="#000080" strokeWidth="4" />
-            <circle cx="135" cy="100" r="4" fill="#000080" />
-            {Array.from({ length: 12 }).map((_, idx) => {
-              const ang = (idx * 30 * Math.PI) / 180;
-              return (
-                <line
-                  key={idx}
-                  x1={135 + Math.cos(ang) * 24}
-                  y1={100 + Math.sin(ang) * 24}
-                  x2={135 - Math.cos(ang) * 24}
-                  y2={100 - Math.sin(ang) * 24}
-                  stroke="#000080"
-                  strokeWidth="1.5"
-                />
-              );
-            })}
-          </>
+          <div className="relative h-full w-full">
+            <div className="h-1/3 w-full bg-[#FF9933]" />
+            <div className="relative flex h-1/3 w-full items-center bg-white">
+              <svg
+                viewBox="0 0 64 64"
+                className="ml-[18%] h-14 w-14 shrink-0 sm:ml-[24%] sm:h-20 sm:w-20"
+              >
+                <circle cx="32" cy="32" r="24" fill="none" stroke="#000080" strokeWidth="4" />
+                <circle cx="32" cy="32" r="4" fill="#000080" />
+                {Array.from({ length: 12 }).map((_, idx) => {
+                  const ang = (idx * 30 * Math.PI) / 180;
+                  return (
+                    <line
+                      key={idx}
+                      x1={32 + Math.cos(ang) * 24}
+                      y1={32 + Math.sin(ang) * 24}
+                      x2={32 - Math.cos(ang) * 24}
+                      y2={32 - Math.sin(ang) * 24}
+                      stroke="#000080"
+                      strokeWidth="1.6"
+                    />
+                  );
+                })}
+              </svg>
+            </div>
+            <div className="h-1/3 w-full bg-[#138808]" />
+          </div>
         ) : (
-          <rect width="300" height="200" fill="#3572EF" />
+          <div className="h-full w-full bg-[#3572EF]" />
         )}
-      </svg>
+      </div>
 
-      {/* Right half: Team B (Australia flag SVG) */}
-      <svg
-        viewBox="0 0 300 200"
-        preserveAspectRatio="xMidYMid slice"
-        className="absolute inset-y-0 right-0 h-full w-[58%] opacity-[0.30]"
-        style={{ clipPath: 'polygon(18% 0, 100% 0, 100% 100%, 0% 100%)' }}
+      {/* Right half: Team B (Australia — clean navy canvas + right-aligned stars + corner Union Jack) */}
+      <div
+        className="absolute inset-y-0 right-0 w-[56%] overflow-hidden opacity-[0.30]"
+        style={{ clipPath: 'polygon(16% 0, 100% 0, 100% 100%, 0 100%)' }}
       >
         {teamB === 'AUS' ? (
-          <>
-            <rect width="300" height="200" fill="#012169" />
-            <path d="M0 0L130 90M130 0L0 90" stroke="#FFFFFF" strokeWidth="14" />
-            <path d="M0 0L130 90M130 0L0 90" stroke="#C8102E" strokeWidth="6" />
-            <path d="M65 0V90M0 45H130" stroke="#FFFFFF" strokeWidth="22" />
-            <path d="M65 0V90M0 45H130" stroke="#C8102E" strokeWidth="12" />
-            {[
-              [65, 148, 12],
-              [225, 42, 7],
-              [262, 82, 7],
-              [220, 106, 7],
-              [240, 152, 8],
-              [254, 118, 4.5],
-            ].map(([cx, cy, r], i) => (
-              <circle key={i} cx={cx} cy={cy} r={r} fill="#FFFFFF" />
-            ))}
-          </>
+          <div className="relative h-full w-full bg-[#012169]">
+            <svg viewBox="0 0 120 72" className="absolute left-[18%] top-0 h-[44%] w-auto opacity-90 sm:left-[16%]">
+              <rect width="120" height="72" fill="#012169" />
+              <path d="M0 0L120 72M120 0L0 72" stroke="#FFFFFF" strokeWidth="12" />
+              <path d="M0 0L120 72M120 0L0 72" stroke="#C8102E" strokeWidth="5" />
+              <path d="M60 0V72M0 36H120" stroke="#FFFFFF" strokeWidth="20" />
+              <path d="M60 0V72M0 36H120" stroke="#C8102E" strokeWidth="11" />
+            </svg>
+            <svg
+              viewBox="0 0 160 160"
+              className="absolute right-2 top-1/2 h-[78%] w-auto -translate-y-1/2 sm:right-5"
+            >
+              <circle cx="96" cy="24" r="7" fill="#FFFFFF" />
+              <circle cx="132" cy="60" r="6.5" fill="#FFFFFF" />
+              <circle cx="88" cy="78" r="6.5" fill="#FFFFFF" />
+              <circle cx="108" cy="128" r="8" fill="#FFFFFF" />
+              <circle cx="122" cy="96" r="4" fill="#FFFFFF" />
+              <circle cx="34" cy="118" r="10" fill="#FFFFFF" />
+            </svg>
+          </div>
         ) : (
-          <rect width="300" height="200" fill="#3ABEF9" />
+          <div className="h-full w-full bg-[#3ABEF9]" />
         )}
-      </svg>
+      </div>
 
-      {/* Crisp deep indigo readability veil + diagonal sheen */}
+      {/* Crisp deep indigo readability veil + clean diagonal VS sheen */}
       <div
         className="absolute inset-0"
         style={{
           background:
-            'linear-gradient(105deg, rgba(5,12,156,0.75) 0%, rgba(5,12,156,0.67) 49.4%, rgba(167,230,255,0.22) 50%, rgba(5,12,156,0.67) 50.6%, rgba(5,12,156,0.82) 100%)',
+            'linear-gradient(104deg, rgba(5,12,156,0.74) 0%, rgba(5,12,156,0.68) 49.4%, rgba(167,230,255,0.22) 50%, rgba(5,12,156,0.68) 50.6%, rgba(5,12,156,0.80) 100%)',
         }}
       />
     </div>
@@ -91,7 +96,7 @@ export function TeamFlagBackdrop({ teamA, teamB }: { teamA: string; teamB: strin
 export function MiniFlag({ code }: { code: string }) {
   if (code === 'IND') {
     return (
-      <svg viewBox="0 0 24 16" className="h-4 w-6 rounded-[3px] shadow-sm ring-1 ring-white/40" aria-hidden="true">
+      <svg viewBox="0 0 24 16" className="h-4 w-6 shrink-0 rounded-[3px] shadow-sm ring-1 ring-white/40" aria-hidden="true">
         <rect width="24" height="5.4" y="0" fill="#FF9933" />
         <rect width="24" height="5.2" y="5.4" fill="#FFFFFF" />
         <rect width="24" height="5.4" y="10.6" fill="#138808" />
@@ -100,7 +105,7 @@ export function MiniFlag({ code }: { code: string }) {
     );
   }
   return (
-    <svg viewBox="0 0 24 16" className="h-4 w-6 rounded-[3px] shadow-sm ring-1 ring-white/40" aria-hidden="true">
+    <svg viewBox="0 0 24 16" className="h-4 w-6 shrink-0 rounded-[3px] shadow-sm ring-1 ring-white/40" aria-hidden="true">
       <rect width="24" height="16" fill="#012169" />
       <path d="M0 0L10 7M10 0L0 7" stroke="#FFFFFF" strokeWidth="1.5" />
       <path d="M0 0L10 7M10 0L0 7" stroke="#C8102E" strokeWidth="0.7" />
