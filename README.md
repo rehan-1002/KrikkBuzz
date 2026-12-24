@@ -10,14 +10,36 @@
 </p>
 
 <p align="center">
+  <a href="#live-deployments">Live Demo</a> &middot;
+  <a href="#test-logins">Test Logins</a> &middot;
   <a href="#architecture">Architecture</a> &middot;
   <a href="#screenshots">Screenshots</a> &middot;
   <a href="#required-api-and-websocket-contract">API Contract</a> &middot;
-  <a href="#ai-engine-and-5-layer-429-defense">AI Engine</a> &middot;
-  <a href="#security-architecture">Security</a> &middot;
-  <a href="#walkthrough-deep-dives">Walkthrough</a> &middot;
-  <a href="#benchmarks-and-verification">Benchmarks</a>
+  <a href="#feature-status">Feature Status</a> &middot;
+  <a href="#ai-usage-log">AI Usage Log</a> &middot;
+  <a href="./ARCHITECTURE.md">ARCHITECTURE.md</a>
 </p>
+
+---
+
+## Live Deployments
+
+- **Frontend PWA (Vercel):** https://krikk-buzz.vercel.app
+- **Backend API (Render):** https://krikbuzz-api-wrhd.onrender.com
+- **Healthcheck:** https://krikbuzz-api-wrhd.onrender.com/api/health
+- **System Architecture & Diagrams:** [`ARCHITECTURE.md`](./ARCHITECTURE.md)
+- **Edge Cases & Mitigations:** [`docs/edge-cases.md`](./docs/edge-cases.md)
+
+---
+
+## Test Logins
+
+| Role | Email | Password | Access |
+| :--- | :--- | :--- | :--- |
+| **Admin (Demo Simulator)** | `krikkbuzz@gmail.com` | `krikkbuzz@1002` | Full app + Admin Drawer (`POST /api/matches/demo/simulate`: force `4`, `6`, `wicket`, `wide`, `noball`, speed, pause/resume, reset) |
+| **Regular Fan User** | Self-signup via UI or `POST /api/auth/signup` | Any password (min 6 chars) | Receives `100` free Demo Stars on signup, predictions, moderated chat, gifts, Ask AI |
+
+*(Note: This admin account only controls the sandboxed `demo` match simulator. Zero API keys, database URLs, or JWT secrets are stored in this repository.)*
 
 ---
 
@@ -350,6 +372,38 @@ WS_URL=wss://<your-backend-domain>/ws?matchId=demo&since=0 npm run loadtest:ws
 
 ---
 
+## Feature Status
+
+| Feature | Status | Notes |
+| :--- | :--- | :--- |
+| Live Ball-by-Ball Stream (`demo`, `<3s` tick) | Implemented & Live | `2800 ms` cadence, monotonic `seq`, `epoch` loops, `emitChain` serialization |
+| Two-Phase Lossless WS Replay (`?since=<seq>`) | Implemented & Live | Native `ws`, `singleflight` coalescing, `50/50` clients verified locally |
+| Deterministic Scorecard, FOW, Manhattan & Win Prob | Implemented & Live | Pure calculator over persisted PostgreSQL ball rows |
+| Auth (Signup / Login) & DB-Verified Admin RBAC | Implemented & Live | `HS256` JWT allowlist, `role='user'` hardcoded on signup, `/simulate` admin-only |
+| Over-by-Over Predictions & 3-Tab Leaderboard | Implemented & Live | `423` over lock, `409` duplicate guard, transactional auto-scoring (`predictions`, `gifts`, `active`) |
+| Moderated Fan Chat & Rate Limiting | Implemented & Live | `1 msg / 2s` (`429`), `<1 ms` pre-filter + `80 ms` micro-batched LLM moderation (`422`) |
+| Demo Stars Wallet & Live Gifts | Implemented & Live | Server-owned catalog, atomic `star_balance >= $2` debit, `idempotency_key` top-up |
+| Ask the Match (Grounded AI + Multilingual Voice) | Implemented & Live | Live DB snapshot grounding, prompt guard, auto language detect, Web Speech mic & talkback, `suggestions[]` fallback |
+| Offline PWA & Lock-Screen Web Push (`4`/`6`/`WICKET`) | Implemented & Live | Service Worker v2 (Network-First HTML), VAPID push verified on physical phone |
+| Horizontal Multi-Node WS (Redis Pub/Sub) | Planned | Documented in `ARCHITECTURE.md` and Walkthrough Q3 |
+| Real Third-Party Live Match Feed | Planned | Simulator currently drives `demo` for deterministic always-live evaluation |
+| GitHub Actions CI Pipeline | Planned | Tests run via `npm run test:server`, `test:contract`, and `loadtest:ws` |
+
+---
+
+## AI Usage Log
+
+### Runtime AI Models (In-App)
+- **Cohere (`command-r-08-2024`):** Primary active LLM provider (2 healthy API key slots in production) powering grounded **Ask the Match** responses, async ball commentary, and micro-batched chat moderation.
+- **Multi-Provider Support (`llmPool.ts`):** Built-in round-robin adapter support for Gemini, DeepSeek, and Cohere with `45s` `429` cooldown, `20 min` RPD bench, `401`/`403` quarantine, and deterministic PostgreSQL fallback responders.
+
+### Development AI Assistance
+- Used AI coding assistance (**Antigravity**) for scaffolding, iterative debugging (rolling-deploy `seq` resync, Service Worker v2 white-screen fix, `singleflight` replay coalescing, Hinglish Ask AI fallbacks), security test authoring, Figma wireframe drafting, and documentation (`ARCHITECTURE.md`, `README.md`, `docs/edge-cases.md`).
+- Logo emblem (`client/public/logo.jpg`) generated via image generation from the project color palette (`#050C9C` / `#3572EF` / `#3ABEF9` / `#A7E6FF`).
+- All runtime logic, database schema, security controls, and tests were reviewed and verified against live deployments.
+
+---
+
 ## Security Notice
 
-Admin credentials and API keys are never committed to this repository or bundled into the frontend. Judges evaluating `POST /api/matches/demo/simulate` should use the private demo credentials supplied in the hackathon submission form.
+API keys (`COHERE_API_KEYS`, `VAPID_PRIVATE_KEY`), `DATABASE_URL`, and `JWT_SECRET` are never committed to this repository or bundled into the frontend. The sandboxed `demo` admin account listed in [Test Logins](#test-logins) is provided strictly for hackathon evaluation of `POST /api/matches/demo/simulate`.
